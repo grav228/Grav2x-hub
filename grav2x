@@ -1,0 +1,165 @@
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/x2zu/OPEN-SOURCE-UI-ROBLOX/refs/heads/main/X2ZU%20UI%20ROBLOX%20OPEN%20SOURCE/DummyUi-leak-by-x2zu/fetching-main/Tools/Framework.luau"))()
+
+-- Create Main Window
+local Window = Library:Window({
+    Title = "Grav2x hub",
+    Desc = "Universal hub 2.0",
+    Icon = 105059922903197,
+    Theme = "Dark",
+    Config = {
+        Keybind = Enum.KeyCode.LeftControl,
+        Size = UDim2.new(0, 500, 0, 400)
+    },
+    CloseUIButton = {
+        Enabled = true,
+        Text = "Grav2x"
+    }
+})
+
+-- Sidebar Vertical Separator
+local SidebarLine = Instance.new("Frame")
+SidebarLine.Size = UDim2.new(0, 1, 1, 0)
+SidebarLine.Position = UDim2.new(0, 140, 0, 0)
+SidebarLine.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+SidebarLine.BorderSizePixel = 0
+SidebarLine.ZIndex = 5
+SidebarLine.Name = "SidebarLine"
+SidebarLine.Parent = game:GetService("CoreGui")
+
+-- Таб Main
+local Tab = Window:Tab({Title = "Main", Icon = "star"})
+
+-- ESP код
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local ESP_ENABLED = false
+local espBoxes = {}
+local espGuis = {}
+
+local function createESP(player)
+    if player == LocalPlayer then return end
+    
+    local function onCharacterAdded(character)
+        if espBoxes[player] then espBoxes[player]:Destroy() end
+        if espGuis[player] then espGuis[player]:Destroy() end
+        
+        local hrp = character:WaitForChild("HumanoidRootPart", 5)
+        local head = character:WaitForChild("Head", 5)
+        local humanoid = character:WaitForChild("Humanoid", 5)
+        
+        if not (hrp and head and humanoid) then return end
+        
+        local box = Instance.new("BoxHandleAdornment")
+        box.Name = "ESP_Box"
+        box.Adornee = hrp
+        local playerHeight = humanoid.HipHeight + head.Size.Y + 1
+        box.Size = Vector3.new(4, playerHeight, 2)
+        box.Color3 = Color3.fromRGB(255, 0, 0)
+        box.Transparency = 0.5
+        box.AlwaysOnTop = true
+        box.ZIndex = 10
+        box.Parent = hrp
+        espBoxes[player] = box
+        
+        local billboard = Instance.new("BillboardGui")
+        billboard.Name = "ESP_NameHealth"
+        billboard.Adornee = head
+        billboard.Size = UDim2.new(0, 200, 0, 50)
+        billboard.StudsOffset = Vector3.new(0, 2, 0)
+        billboard.AlwaysOnTop = true
+        billboard.Parent = head
+        
+        local nameLabel = Instance.new("TextLabel")
+        nameLabel.Size = UDim2.new(1, 0, 0.5, 0)
+        nameLabel.BackgroundTransparency = 1
+        nameLabel.Text = player.Name
+        nameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+        nameLabel.TextScaled = true
+        nameLabel.Font = Enum.Font.SourceSansBold
+        nameLabel.Parent = billboard
+        
+        local hpLabel = Instance.new("TextLabel")
+        hpLabel.Size = UDim2.new(1, 0, 0.5, 0)
+        hpLabel.Position = UDim2.new(0, 0, 0.5, 0)
+        hpLabel.BackgroundTransparency = 1
+        hpLabel.Text = "HP: " .. math.floor(humanoid.Health)
+        hpLabel.TextColor3 = Color3.fromRGB(0, 255, 0)
+        hpLabel.TextScaled = true
+        hpLabel.Font = Enum.Font.SourceSans
+        hpLabel.Parent = billboard
+        espGuis[player] = billboard
+        
+        humanoid.HealthChanged:Connect(function(health)
+            if hpLabel then
+                local percent = math.floor((health / humanoid.MaxHealth) * 100)
+                hpLabel.Text = "HP: " .. math.floor(health) .. " (" .. percent .. "%)"
+                hpLabel.TextColor3 = percent > 50 and Color3.fromRGB(0, 255, 0) or (percent > 25 and Color3.fromRGB(255, 255, 0) or Color3.fromRGB(255, 0, 0))
+            end
+        end)
+        
+        humanoid:GetPropertyChangedSignal("HipHeight"):Connect(function()
+            if box then
+                local newHeight = humanoid.HipHeight + head.Size.Y + 1
+                box.Size = Vector3.new(4, newHeight, 2)
+            end
+        end)
+    end
+    
+    if player.Character then
+        onCharacterAdded(player.Character)
+    end
+    player.CharacterAdded:Connect(onCharacterAdded)
+end
+
+local function toggleESP(state)
+    ESP_ENABLED = state
+    if state then
+        for _, player in ipairs(Players:GetPlayers()) do
+            createESP(player)
+        end
+        Players.PlayerAdded:Connect(createESP)
+        Window:Notify({
+            Title = "ESP",
+            Desc = "On",
+            Time = 2
+        })
+    else
+        for player, box in pairs(espBoxes) do
+            if box then box:Destroy() end
+        end
+        for player, gui in pairs(espGuis) do
+            if gui then gui:Destroy() end
+        end
+        espBoxes = {}
+        espGuis = {}
+        Window:Notify({
+            Title = "ESP",
+            Desc = "Off",
+            Time = 2
+        })
+    end
+end
+
+-- Toggle функция в UI
+Tab:Toggle({
+    Title = "ESP (Box + HP + name)",
+    Desc = "Red box, name and HP ",
+    Value = false,
+    Callback = function(v)
+        toggleESP(v)
+    end
+})
+
+-- Очистка
+Players.PlayerRemoving:Connect(function(player)
+    if espBoxes[player] then espBoxes[player]:Destroy() end
+    if espGuis[player] then espGuis[player]:Destroy() end
+    espBoxes[player] = nil
+    espGuis[player] = nil
+end)
+
+Window:Notify({
+    Title = "Grav2x",
+    Desc = "ESP added!",
+    Time = 3
+})
